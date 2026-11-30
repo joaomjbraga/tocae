@@ -1,10 +1,12 @@
 import { BrowserWindow, app, dialog, ipcMain, shell } from 'electron'
-import { autoUpdater } from 'electron-updater'
+import electronUpdater from 'electron-updater'
 import { IPC_CHANNELS } from '@shared/ipc'
 import { translate } from '@shared/i18n'
 import { sendCommand } from './commands'
 import { getAppLocale } from './locale'
 import { getMainWindow } from './windows'
+
+const { autoUpdater } = electronUpdater
 
 const REPOSITORY = 'joaomjbraga/tocae'
 const RELEASES_PAGE_URL = `https://github.com/${REPOSITORY}/releases/latest`

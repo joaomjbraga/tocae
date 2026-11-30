@@ -39,6 +39,7 @@ import type { MediaTrack } from '@shared/mediaTracks'
 import { useI18n } from '../../i18n'
 import { toMediaUrl } from '../../lib/media'
 import { getPlaybackPosition, savePlaybackPosition } from './playbackProgress'
+import { readMutedPreference, saveMutedPreference } from './mutePreference'
 import {
   addPlaybackMarker,
   getPlaybackMarkers,
@@ -153,7 +154,7 @@ function VideoPlayer({
   const [frameCaptureStatus, setFrameCaptureStatus] = useState<'saved' | 'error' | null>(null)
   const [frameCapturing, setFrameCapturing] = useState(false)
   const [volume, setVolume] = useState(1)
-  const [muted, setMuted] = useState(false)
+  const [muted, setMuted] = useState(readMutedPreference)
   const [trackState, setTrackState] = useState<{ filePath: string; tracks: MediaTrack[] } | null>(
     null,
   )
@@ -185,6 +186,10 @@ function VideoPlayer({
   const [movConversionFailed, setMovConversionFailed] = useState(false)
   const activeFilePathRef = useRef(filePath)
   activeFilePathRef.current = filePath
+
+  useEffect(() => {
+    saveMutedPreference(muted)
+  }, [muted])
 
   useEffect(() => {
     setMarkers(mediaType === 'video' && filePath ? getPlaybackMarkers(filePath) : [])
@@ -459,6 +464,12 @@ function VideoPlayer({
           if (isButton) break
           event.preventDefault()
           togglePlay()
+          break
+        case 'ArrowLeft':
+        case 'ArrowRight':
+          if (event.ctrlKey || event.metaKey || event.altKey) break
+          event.preventDefault()
+          seekBy(event.key === 'ArrowLeft' ? -SEEK_STEP_SECONDS : SEEK_STEP_SECONDS)
           break
         case '+':
         case '=':
@@ -863,6 +874,7 @@ function VideoPlayer({
 
   function handleMediaMetadata(event: SyntheticEvent<HTMLMediaElement>) {
     const media = event.currentTarget
+    media.muted = muted
     setDuration(media.duration)
     const metadata: Pick<MediaMetadata, 'duration' | 'width' | 'height'> = {}
     if (Number.isFinite(media.duration) && media.duration > 0) {
@@ -930,7 +942,9 @@ function VideoPlayer({
   function toggleMute() {
     const media = getMediaElement()
     if (!media) return
-    media.muted = !media.muted
+    const nextMuted = !muted
+    media.muted = nextMuted
+    setMuted(nextMuted)
   }
 
   const volumeIcon = muted || volume === 0 ? (
@@ -1426,7 +1440,7 @@ function VideoPlayer({
                 style={{ '--progress': `${progressPercent}%` } as SeekStyle}
                 min={0}
                 max={duration || 0}
-                step="1"
+                step={SEEK_STEP_SECONDS}
                 value={currentTime}
                 onChange={handleSeek}
                 onPointerEnter={handleTimelinePointerMove}
